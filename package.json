@@ -1,0 +1,14 @@
+{
+  "name": "vrm-chat-widget",
+  "version": "0.1.0",
+  "private": true,
+  "description": "會聊天、會說話、有表情的 3D VRM 虛擬角色：本機 LLM 對話、TTS 語音與對嘴、STT 語音輸入，提供全畫面舞台版與可嵌入網頁的泡泡版。",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}

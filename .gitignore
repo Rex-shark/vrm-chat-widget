@@ -1,0 +1,18 @@
+# 第三方模型不隨 repo 散布（下載方式見 public/models/README.md），只收自製的 Lumi 系列
+public/models/*
+!public/models/README.md
+!public/models/lumi-*.vrm
+
+# Mixamo 動作檔不可再散布（下載方式見 public/motions/README.md）
+public/motions/*
+!public/motions/README.md
+
+node_modules/
+.DS_Store
+.idea/
+*.iml
+
+# Claude Code 相關檔案
+.claude/
+CLAUDE.md
+CLAUDE.local.md

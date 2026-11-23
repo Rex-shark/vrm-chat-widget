@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<title>VRM Chat Widget｜舞台版</title>
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+		/>
+		<style>
+			body {
+				margin: 0;
+				background: linear-gradient( #dfeeffff, #f6f8fbff );
+				font-family: system-ui, -apple-system, "PingFang TC", sans-serif;
+			}
+			canvas { display: block; }
+			#avatar-picker {
+				position: fixed;
+				top: 14px;
+				left: 14px;
+				z-index: 10;
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				padding: 8px 10px;
+				border-radius: 8px;
+				background: #ffffffdd;
+				box-shadow: 0 2px 8px #0002;
+				font-size: 14px;
+			}
+			#avatarSelect {
+				border: 1px solid #cbd5e1;
+				border-radius: 6px;
+				padding: 5px 28px 5px 8px;
+				background: #fff;
+				font: inherit;
+			}
+
+			#ui {
+				position: fixed;
+				left: 0; right: 0; bottom: 0;
+				padding: 14px;
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+				align-items: center;
+			}
+			#emotions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+			#emotions button {
+				border: none;
+				border-radius: 20px;
+				padding: 8px 16px;
+				font-size: 15px;
+				cursor: pointer;
+				background: #ffffffcc;
+				box-shadow: 0 2px 6px #0002;
+				transition: transform .1s;
+			}
+			#emotions button:hover { transform: translateY(-2px); }
+			#emotions button.active { background: #4a90e2; color: #fff; }
+			#talkbar { display: flex; gap: 8px; width: min(560px, 92vw); }
+			#say {
+				flex: 1;
+				border: 1px solid #cbd5e1;
+				border-radius: 20px;
+				padding: 10px 16px;
+				font-size: 15px;
+				outline: none;
+			}
+			#speakBtn {
+				border: none;
+				border-radius: 20px;
+				padding: 10px 20px;
+				font-size: 15px;
+				cursor: pointer;
+				background: #ef5da8;
+				color: #fff;
+				box-shadow: 0 2px 6px #0003;
+			}
+			#speakBtn:disabled { background: #bbb; cursor: default; }
+			#caption {
+				max-width: min(600px, 92vw);
+				min-height: 24px;
+				padding: 10px 18px;
+				background: #ffffffdd;
+				border-radius: 14px;
+				box-shadow: 0 2px 8px #0002;
+				font-size: 16px;
+				line-height: 1.5;
+				text-align: center;
+				color: #333;
+			}
+			#caption.thinking { color: #999; font-style: italic; }
+		</style>
+	</head>
+
+	<body>
+		<label id="avatar-picker">
+			角色
+			<select id="avatarSelect" aria-label="選擇 3D 角色"></select>
+		</label>
+		<div id="ui">
+			<div id="emotions">
+				<button data-emo="neutral" class="active">😐 平常</button>
+				<button data-emo="happy">😊 開心</button>
+				<button data-emo="angry">😠 生氣</button>
+				<button data-emo="sad">😢 難過</button>
+				<button data-emo="relaxed">😌 放鬆</button>
+				<button data-emo="Surprised">😲 驚訝</button>
+				<button data-motion="wave" style="background:#fff3cd;">👋 揮手</button>
+				<button data-motion="looking" style="background:#fff3cd;">👀 張望</button>
+				<button data-motion="headshake" style="background:#fff3cd;">🤔 搖頭</button>
+				<button data-motion="arguing" style="background:#fff3cd;">🗯️ 爭論</button>
+				<button data-motion="crying" style="background:#fff3cd;">😭 哭哭</button>
+				<button data-motion="drunk" style="background:#fff3cd;">🍺 醉醺醺</button>
+				<button data-motion="dwarfidle" style="background:#fff3cd;">🧍 大爺站</button>
+				<button data-motion="spellcast" style="background:#fff3cd;">🪄 施法</button>
+				<button data-motion="crazy" style="background:#fff3cd;">🤪 抓狂</button>
+			</div>
+			<div id="caption">跟我打聲招呼吧～</div>
+			<div id="talkbar">
+				<select id="voice" style="border:1px solid #cbd5e1;border-radius:20px;padding:0 10px;font-size:14px;">
+					<option value="zh-TW-HsiaoChenNeural">曉臻(女·標準)</option>
+					<option value="zh-TW-HsiaoYuNeural">曉雨(女·活潑)</option>
+					<option value="zh-TW-YunJheNeural">雲哲(男)</option>
+					<option value="zh-CN-XiaoxiaoNeural">曉曉(女·旗艦)</option>
+				</select>
+				<input id="say" type="text" placeholder="跟我說說話…" />
+				<button id="micBtn" title="按一下開始說話，再按一下結束"
+					style="border:none;border-radius:20px;padding:10px 14px;font-size:15px;cursor:pointer;background:#e8f0fe;box-shadow:0 2px 6px #0002;">🎤</button>
+				<button id="speakBtn">➤ 送出</button>
+			</div>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+					"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+					"@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.4/lib/three-vrm.module.js"
+				}
+			}
+		</script>
+
+		<script type="module">
+			import * as THREE from 'three';
+			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+			import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+			import { loadMixamoAnimation } from './humanoidAnimation/loadMixamoAnimation.js';
+			import {
+				applyAvatarExpressions,
+				detectAvailableAvatars,
+				getAvatarModule,
+				getInitialAvatarModule,
+				populateAvatarSelect,
+				rememberAvatarModule,
+				setAvatarExpression,
+			} from './avatar-modules.js';
+
+			// renderer
+			const renderer = new THREE.WebGLRenderer( { alpha: true, antialias: true } );
+			renderer.setSize( window.innerWidth, window.innerHeight );
+			renderer.setPixelRatio( window.devicePixelRatio );
+			document.body.appendChild( renderer.domElement );
+
+			// camera + controls
+			const camera = new THREE.PerspectiveCamera( 30.0, window.innerWidth / window.innerHeight, 0.1, 20.0 );
+			camera.position.set( 0.0, 1.3, 2.5 );
+			const controls = new OrbitControls( camera, renderer.domElement );
+			controls.screenSpacePanning = true;
+			controls.target.set( 0.0, 1.2, 0.0 );
+			controls.update();
+
+			// scene + light
+			const scene = new THREE.Scene();
+			const light = new THREE.DirectionalLight( 0xffffff, Math.PI );
+			light.position.set( 1.0, 1.0, 1.0 ).normalize();
+			scene.add( light );
+			scene.add( new THREE.AmbientLight( 0xffffff, 0.6 ) );
+
+			// 視線目標：掛在相機下、位於角色前方，隨滑鼠移動 → 眼睛跟著看
+			const lookAtTarget = new THREE.Object3D();
+			lookAtTarget.position.set( 0, 0, -3 );
+			camera.add( lookAtTarget );
+			scene.add( camera );
+			let mouseNdcX = 0, mouseNdcY = 0;
+			window.addEventListener( 'mousemove', ( e ) => {
+				mouseNdcX = ( e.clientX / window.innerWidth ) * 2 - 1;
+				mouseNdcY = - ( e.clientY / window.innerHeight ) * 2 + 1;
+			} );
+
+			// 點擊偵測：點到頭 → 摸頭反應（raycast，用 NDC，resize 安全）
+			const raycaster = new THREE.Raycaster();
+			let pat = 0, patTarget = 0, patEndAt = 0;
+			renderer.domElement.addEventListener( 'click', ( e ) => {
+				if ( ! currentVrm || ! bones.head ) return;
+				const ndc = new THREE.Vector2(
+					( e.clientX / window.innerWidth ) * 2 - 1,
+					- ( e.clientY / window.innerHeight ) * 2 + 1
+				);
+				raycaster.setFromCamera( ndc, camera );
+				const hits = raycaster.intersectObject( currentVrm.scene, true );
+				if ( hits.length === 0 ) return;
+				const headY = bones.head.getWorldPosition( new THREE.Vector3() ).y;
+				if ( hits[ 0 ].point.y >= headY - 0.15 ) {   // 命中點在頭部高度附近
+					patTarget = 1;
+					patEndAt = clock.elapsedTime + 1.8;
+					setEmotionUI( 'happy' );
+				}
+			} );
+
+			// vrm
+			let currentVrm = undefined;
+			let bones = {};
+			// 動作系統（動畫檔）狀態
+			let mixer = null, motionAction = null;
+			let motionActive = 0, motionTarget = 0;   // 歪頭/俏皮臉的平滑權重
+			const clipCache = new Map();               // 同一動作只載一次
+			const EMOTIONS = [ 'happy', 'angry', 'sad', 'relaxed', 'Surprised' ];
+			const avatarSelect = document.getElementById( 'avatarSelect' );
+			// 舞台版預設第一個角色；選擇與泡泡版分開記住
+			const AVATAR_PREFS = { storageKey: 'vrm-chat-widget.stage-avatar' };
+			let activeAvatar = getInitialAvatarModule( null, AVATAR_PREFS );
+			let avatarLoadToken = 0;
+
+			const loader = new GLTFLoader();
+			loader.crossOrigin = 'anonymous';
+			loader.register( ( parser ) => new VRMLoaderPlugin( parser ) );
+
+			function unloadAvatar() {
+				if ( mixer && currentVrm ) {
+					mixer.stopAllAction();
+					mixer.uncacheRoot( currentVrm.scene );
+				}
+				if ( currentVrm ) {
+					scene.remove( currentVrm.scene );
+					VRMUtils.deepDispose( currentVrm.scene );
+				}
+				currentVrm = undefined;
+				bones = {};
+				mixer = null;
+				motionAction = null;
+				motionActive = 0;
+				motionTarget = 0;
+				clipCache.clear();
+			}
+
+			function loadAvatar( avatar ) {
+				const token = ++ avatarLoadToken;
+				avatarSelect.disabled = true;
+
+				loader.load( avatar.modelUrl, ( gltf ) => {
+					if ( token !== avatarLoadToken ) {
+						VRMUtils.deepDispose( gltf.scene );
+						return;
+					}
+
+					try {
+						const vrm = gltf.userData.vrm;
+						if ( ! vrm ) throw new Error( `${ avatar.label } 不是有效的 VRM 模型` );
+						VRMUtils.removeUnnecessaryVertices( gltf.scene );
+						VRMUtils.combineSkeletons( gltf.scene );
+						VRMUtils.combineMorphs( vrm );
+						VRMUtils.rotateVRM0( vrm );
+						vrm.scene.traverse( ( obj ) => { obj.frustumCulled = false; } );
+						if ( vrm.lookAt ) vrm.lookAt.target = lookAtTarget;
+
+						const h = vrm.humanoid;
+						const nextBones = {
+							hips: h.getNormalizedBoneNode( 'hips' ),
+							spine: h.getNormalizedBoneNode( 'spine' ),
+							chest: h.getNormalizedBoneNode( 'chest' ),
+							neck: h.getNormalizedBoneNode( 'neck' ),
+							head: h.getNormalizedBoneNode( 'head' ),
+							lUpper: h.getNormalizedBoneNode( 'leftUpperArm' ),
+							rUpper: h.getNormalizedBoneNode( 'rightUpperArm' ),
+							lLower: h.getNormalizedBoneNode( 'leftLowerArm' ),
+							rLower: h.getNormalizedBoneNode( 'rightLowerArm' ),
+						};
+
+						unloadAvatar();
+						activeAvatar = avatar;
+						currentVrm = vrm;
+						bones = nextBones;
+						scene.add( vrm.scene );
+
+						mixer = new THREE.AnimationMixer( vrm.scene );
+						mixer.addEventListener( 'finished', () => {
+							motionTarget = 0;
+							if ( motionAction ) {
+								motionAction.fadeOut( 0.4 );
+								const action = motionAction;
+								setTimeout( () => action.stop(), 400 );
+							}
+						} );
+
+						vrm.scene.updateMatrixWorld( true );
+						const box = new THREE.Box3().setFromObject( vrm.scene );
+						const center = box.getCenter( new THREE.Vector3() );
+						const size = box.getSize( new THREE.Vector3() );
+						const focusY = center.y + size.y * avatar.camera.stageFocusFactor;
+						controls.target.set( 0, focusY, 0 );
+						camera.position.set( 0, focusY, size.y * avatar.camera.stageDistanceScale );
+						controls.update();
+
+						avatarSelect.value = avatar.id;
+						avatarSelect.disabled = false;
+						rememberAvatarModule( avatar, AVATAR_PREFS.storageKey );
+						console.log( `${ avatar.label } expressions:`, vrm.expressionManager.expressions.map( e => e.expressionName ) );
+					} catch ( error ) {
+						VRMUtils.deepDispose( gltf.scene );
+						avatarSelect.value = activeAvatar.id;
+						avatarSelect.disabled = false;
+						console.error( `載入 ${ avatar.label } 失敗`, error );
+					}
+				}, undefined, ( error ) => {
+					if ( token !== avatarLoadToken ) return;
+					avatarSelect.value = activeAvatar.id;
+					avatarSelect.disabled = false;
+					caption.textContent = `⚠️ 載不到 ${ avatar.label } 的模型檔（${ avatar.modelUrl }）`;
+					console.error( `載入 ${ avatar.label } 失敗`, error );
+				} );
+			}
+
+			populateAvatarSelect( avatarSelect, activeAvatar.id );
+			avatarSelect.disabled = true;
+			avatarSelect.addEventListener( 'change', () => loadAvatar( getAvatarModule( avatarSelect.value ) ) );
+			// 先確認哪些模型檔存在（第三方模型需自行下載），再載入記住的或第一個可用角色
+			detectAvailableAvatars().then( ( available ) => {
+				activeAvatar = getInitialAvatarModule( available, AVATAR_PREFS );
+				populateAvatarSelect( avatarSelect, activeAvatar.id, available );
+				loadAvatar( activeAvatar );
+			} );
+
+			// ================= 情緒控制 =================
+			// 目標情緒權重（平滑過渡用），neutral = 全 0 但保留一點 happy 當底
+			const emoTarget = { happy: 0.15, angry: 0, sad: 0, relaxed: 0, Surprised: 0 };
+			const emoCurrent = { happy: 0.15, angry: 0, sad: 0, relaxed: 0, Surprised: 0 };
+			let emoHold = 0;   // >0：情緒維持倒數，歸零後自動淡回平常
+
+			function setEmotion( name ) {
+				EMOTIONS.forEach( e => emoTarget[ e ] = 0 );
+				if ( name === 'neutral' ) emoTarget.happy = 0.15;      // 平常＝淡淡微笑
+				else emoTarget[ name ] = 1.0;
+				emoHold = ( name === 'neutral' ) ? 0 : 7;              // 非平常情緒維持約 7 秒
+			}
+
+			// 綁定情緒按鈕（只綁有 data-emo 的；👋 揮手另外綁）
+			document.querySelectorAll( '#emotions button[data-emo]' ).forEach( btn => {
+				btn.addEventListener( 'click', () => {
+					document.querySelectorAll( '#emotions button' ).forEach( b => b.classList.remove( 'active' ) );
+					btn.classList.add( 'active' );
+					setEmotion( btn.dataset.emo );
+				} );
+			} );
+
+			// ================= 說話 + 嘴型（真 TTS + 音量對嘴）=================
+			// 走同源 /tts 代理 → openai-edge-tts(5050) → 回傳 mp3
+			// 用 Web Audio 播放，AnalyserNode 取音量 → 驅動 'aa' 嘴型
+			let audioCtx = null, analyser = null, freqData = null;
+			let currentSource = null;
+			let ttsPlaying = false;
+
+			const speakBtn = document.getElementById( 'speakBtn' );
+			const sayInput = document.getElementById( 'say' );
+			const voiceSel = document.getElementById( 'voice' );
+
+			async function speak( text ) {
+				if ( ! text ) return;
+				try {
+					if ( ! audioCtx ) {
+						audioCtx = new ( window.AudioContext || window.webkitAudioContext )();
+						analyser = audioCtx.createAnalyser();
+						analyser.fftSize = 256;
+						freqData = new Uint8Array( analyser.frequencyBinCount );
+					}
+					if ( audioCtx.state === 'suspended' ) await audioCtx.resume();
+
+					const res = await fetch( '/tts', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify( { model: 'tts-1', input: text, voice: voiceSel.value, speed: 1.0 } ),
+					} );
+					if ( ! res.ok ) { console.error( 'TTS failed', res.status ); return; }
+
+					const audioBuf = await audioCtx.decodeAudioData( await res.arrayBuffer() );
+
+					if ( currentSource ) { try { currentSource.stop(); } catch ( e ) {} }
+					const src = audioCtx.createBufferSource();
+					src.buffer = audioBuf;
+					src.connect( analyser );
+					analyser.connect( audioCtx.destination );
+					src.onended = () => { ttsPlaying = false; };
+					currentSource = src;
+					ttsPlaying = true;
+					src.start();
+				} catch ( e ) {
+					console.error( 'speak error', e );
+					ttsPlaying = false;
+				}
+			}
+
+			// ================= AI 對話（→ /chat → Ollama）=================
+			const caption = document.getElementById( 'caption' );
+			let busy = false;
+
+			const SYSTEM = { role: 'system', content:
+`你是一個活潑友善的虛擬助理，名字叫小玲。規則：
+1. 一律用繁體中文（台灣用語）、口語、簡短，1到2句話。
+2. 每則回覆務必在最前面加情緒標籤，格式 [情緒]，情緒只能是這六個之一：neutral、happy、angry、sad、relaxed、surprised。
+3. 範例：[happy]哈囉！很高興見到你～
+4. 只輸出對話本身，不要解釋、不要多餘文字。` };
+			const messages = [ SYSTEM ];
+
+			// 情緒別名 → 模型表情名（容錯：小模型常不照清單）
+			const EMO_ALIAS = {
+				happy: 'happy', 開心: 'happy', 高興: 'happy', friendly: 'happy', joy: 'happy', joyful: 'happy',
+				喜悅: 'happy', 歡快: 'happy', 愉快: 'happy', 快樂: 'happy', 興奮: 'happy', 開朗: 'happy', excited: 'happy',
+				angry: 'angry', 生氣: 'angry', 憤怒: 'angry', 惱怒: 'angry', 火大: 'angry', mad: 'angry',
+				sad: 'sad', 難過: 'sad', 傷心: 'sad', 悲傷: 'sad', 沮喪: 'sad', 失落: 'sad',
+				relaxed: 'relaxed', 放鬆: 'relaxed', 平靜: 'relaxed', 輕鬆: 'relaxed', 舒適: 'relaxed', calm: 'relaxed',
+				surprised: 'Surprised', surprise: 'Surprised', 驚訝: 'Surprised', 訝異: 'Surprised', 吃驚: 'Surprised', 驚喜: 'Surprised',
+				neutral: 'neutral', 平常: 'neutral', 普通: 'neutral', 平靜: 'neutral', normal: 'neutral',
+			};
+
+			// 找不到別名時，用關鍵字模糊比對再兜一次
+			function fuzzyEmotion( raw ) {
+				if ( /喜|開心|高興|快|樂|興|笑|happy|joy/i.test( raw ) ) return 'happy';
+				if ( /怒|氣|火|angry|mad/i.test( raw ) ) return 'angry';
+				if ( /難|傷|悲|哭|沮|sad/i.test( raw ) ) return 'sad';
+				if ( /鬆|靜|鬆|安|calm|relax/i.test( raw ) ) return 'relaxed';
+				if ( /驚|訝|嚇|surprise/i.test( raw ) ) return 'Surprised';
+				return 'neutral';
+			}
+
+			function parseReply( content ) {
+				const m = content.match( /^\s*[\[【]\s*([^\]】]+?)\s*[\]】]\s*/ );
+				let emotion = 'neutral';
+				let text = content.trim();
+				if ( m ) {
+					const raw = m[ 1 ];
+					emotion = EMO_ALIAS[ raw.toLowerCase() ] || EMO_ALIAS[ raw ] || fuzzyEmotion( raw );
+					text = content.slice( m[ 0 ].length ).trim();
+				}
+				return { emotion, text };
+			}
+
+			function setEmotionUI( name ) {
+				setEmotion( name );
+				document.querySelectorAll( '#emotions button' ).forEach(
+					b => b.classList.toggle( 'active', b.dataset.emo === name )
+				);
+			}
+
+			async function sendChat() {
+				const text = sayInput.value.trim();
+				if ( ! text || busy ) return;
+				busy = true; speakBtn.disabled = true;
+				sayInput.value = '';
+				caption.textContent = '思考中…';
+				caption.classList.add( 'thinking' );
+				messages.push( { role: 'user', content: text } );
+				try {
+					const res = await fetch( '/chat', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify( { messages } ),
+					} );
+					if ( ! res.ok ) throw new Error( 'HTTP ' + res.status );
+					const data = await res.json();
+					const content = data?.choices?.[ 0 ]?.message?.content || '';
+					messages.push( { role: 'assistant', content } );
+					const parsed = parseReply( content );
+					caption.classList.remove( 'thinking' );
+					caption.textContent = parsed.text || '…';
+					setEmotionUI( parsed.emotion );
+					speak( parsed.text );
+				} catch ( e ) {
+					caption.classList.remove( 'thinking' );
+					caption.textContent = '⚠️ 連不到 AI（Ollama 是否啟動?）';
+					console.error( 'chat error', e );
+				} finally {
+					busy = false; speakBtn.disabled = false;
+				}
+			}
+
+			speakBtn.addEventListener( 'click', sendChat );
+			sayInput.addEventListener( 'keydown', ( e ) => { if ( e.key === 'Enter' ) sendChat(); } );
+
+			// ================= 語音輸入（🎤 → /stt → whisper-server）=================
+			// 按一下開始錄音，再按一下結束 → 前端降頻 16kHz mono + 16-bit WAV → POST /stt → 文字填入輸入框（不自動送，User 檢查後自行送出）
+			// whisper.cpp server 的 /inference 端點：吃 16kHz mono WAV，回 { text }
+			const micBtn = document.getElementById( 'micBtn' );
+			let recCtx = null, recStream = null, recNode = null, recChunks = null, recording = false;
+
+			// Float32 PCM（原取樣率）→ 16kHz mono 16-bit PCM WAV Blob
+			function encodeWav16k( float32, srcRate ) {
+				const ratio = srcRate / 16000;
+				const outLen = Math.floor( float32.length / ratio );
+				const pcm = new Int16Array( outLen );
+				for ( let i = 0; i < outLen; i++ ) {
+					const v = float32[ Math.floor( i * ratio ) ] || 0;
+					pcm[ i ] = Math.max( -1, Math.min( 1, v ) ) * 0x7fff;
+				}
+				const buf = new ArrayBuffer( 44 + pcm.length * 2 );
+				const dv = new DataView( buf );
+				const wstr = ( o, s ) => { for ( let i = 0; i < s.length; i ++ ) dv.setUint8( o + i, s.charCodeAt( i ) ); };
+				wstr( 0, 'RIFF' ); dv.setUint32( 4, 36 + pcm.length * 2, true ); wstr( 8, 'WAVE' );
+				wstr( 12, 'fmt ' ); dv.setUint32( 16, 16, true ); dv.setUint16( 20, 1, true ); dv.setUint16( 22, 1, true );
+				dv.setUint32( 24, 16000, true ); dv.setUint32( 28, 16000 * 2, true ); dv.setUint16( 32, 2, true ); dv.setUint16( 34, 16, true );
+				wstr( 36, 'data' ); dv.setUint32( 40, pcm.length * 2, true );
+				new Int16Array( buf, 44 ).set( pcm );
+				return new Blob( [ buf ], { type: 'audio/wav' } );
+			}
+
+			async function startRec() {
+				recStream = await navigator.mediaDevices.getUserMedia( { audio: true } );
+				recCtx = new ( window.AudioContext || window.webkitAudioContext )();
+				const src = recCtx.createMediaStreamSource( recStream );
+				recNode = recCtx.createScriptProcessor( 4096, 1, 1 );
+				recChunks = [];
+				recNode.onaudioprocess = ( e ) => recChunks.push( new Float32Array( e.inputBuffer.getChannelData( 0 ) ) );
+				src.connect( recNode );
+				recNode.connect( recCtx.destination );
+				recording = true;
+				micBtn.textContent = '🔴';
+			}
+
+			async function stopRec() {
+				recording = false;
+				micBtn.textContent = '⏳';
+				try {
+					recNode.disconnect();
+					recStream.getTracks().forEach( t => t.stop() );
+					const srcRate = recCtx.sampleRate;
+					await recCtx.close();
+					const total = recChunks.reduce( ( n, c ) => n + c.length, 0 );
+					const all = new Float32Array( total );
+					let off = 0;
+					for ( const c of recChunks ) { all.set( c, off ); off += c.length; }
+					recChunks = null;
+					const fd = new FormData();
+					fd.append( 'file', encodeWav16k( all, srcRate ), 'speech.wav' );
+					fd.append( 'response_format', 'json' );
+					fd.append( 'language', 'zh' );
+					const res = await fetch( '/stt', { method: 'POST', body: fd } );
+					if ( ! res.ok ) throw new Error( 'HTTP ' + res.status );
+					const data = await res.json();
+					const text = ( data.text || '' ).trim();
+					// 只填入輸入框、聚焦游標，讓 User 檢查/修改後自行按送出（不自動送）
+					if ( text ) { sayInput.value = text; sayInput.focus(); }
+					else caption.textContent = '（沒聽清楚，再說一次？）';
+				} catch ( e ) {
+					console.error( 'stt error', e );
+					caption.textContent = '⚠️ 語音辨識失敗（whisper-server :8791 是否啟動?）';
+				} finally {
+					micBtn.textContent = '🎤';
+				}
+			}
+
+			micBtn.addEventListener( 'click', () => {
+				if ( recording ) { stopRec(); return; }
+				startRec().catch( ( e ) => {
+					console.error( 'mic error', e );
+					caption.textContent = '⚠️ 無法使用麥克風（未授權?）';
+					micBtn.textContent = '🎤';
+				} );
+			} );
+
+			// ================= 動作系統（Mixamo 動畫檔 + 程序化疊加）=================
+			// 身體動作來自動畫檔（不逐一調座標）；歪頭與俏皮臉在 animate() 疊加於其上。
+			// 模型無「吐舌」morph（已查證），俏皮臉以「開心（笑瞇眼）+ 微咧嘴」替代；不疊單眼眨（Joy 已閉眼，再疊會擠出摺痕）。
+			// 每個動作：url + speed（播放速度，1=原速）+ repeat（循環圈數，clip 很短時用）
+			// + tehe（是否疊加歪頭+俏皮臉，揮手專用）
+			// 實測長度：wave 0.5s／looking 4.8s／headshake 3.1s／arguing 20.8s
+			const MOTIONS = {
+				wave:      { url: './motions/wave.fbx',      speed: 0.7, repeat: 4, tehe: true },   // clip 僅 0.5s → 重複 4 圈
+				looking:   { url: './motions/looking.fbx',   speed: 1.0 },
+				headshake: { url: './motions/headshake.fbx', speed: 1.0 },
+				arguing:   { url: './motions/arguing.fbx',   speed: 1.0 },
+				crying:    { url: './motions/crying.fbx',    speed: 1.0 },
+				drunk:     { url: './motions/drunk.fbx',     speed: 1.0 },   // Male Drunk Pack 的 drunk idle（原地）
+				dwarfidle: { url: './motions/dwarfidle.fbx', speed: 1.0 },
+				spellcast: { url: './motions/spellcast.fbx', speed: 1.0 },
+				crazy:     { url: './motions/crazygesture.fbx', speed: 1.0 },
+			};
+
+			async function playMotion( name ) {
+				if ( ! currentVrm || ! mixer ) return;
+				const def = MOTIONS[ name ];
+				try {
+					let clip = clipCache.get( def.url );
+					if ( ! clip ) {
+						clip = await loadMixamoAnimation( def.url, currentVrm );   // FBX → VRM 骨架重定向（官方範例函式）
+						// 注意：不可濾掉 clip 的頭/頸軌道——Mixamo 動作的上半身會傾斜，
+						// 頭部軌道是在反向補償讓頭保持直立；拿掉會讓頭跟著胸椎後仰（實測翻車）。
+						clipCache.set( def.url, clip );
+						console.log( `motion ${ name }: ${ clip.duration.toFixed( 1 ) }s` );
+					}
+					if ( motionAction ) motionAction.stop();
+					motionAction = mixer.clipAction( clip );
+					motionAction.reset();
+					motionAction.timeScale = def.speed ?? 1.0;
+					motionAction.setLoop( def.repeat ? THREE.LoopRepeat : THREE.LoopOnce, def.repeat ?? 1 );
+					motionAction.clampWhenFinished = true;     // 播完停在最後一格，交給 fadeOut 淡出
+					motionAction.fadeIn( 0.4 ).play();
+					motionTarget = def.tehe ? 1 : 0;
+				} catch ( e ) {
+					console.error( 'playMotion error', e );
+					caption.textContent = `⚠️ 載不到動作檔 ${ def.url } — 請確認檔案存在（下載方式見 motions/README.md）`;
+				}
+			}
+
+			document.querySelectorAll( '#emotions button[data-motion]' ).forEach( btn => {
+				btn.addEventListener( 'click', () => playMotion( btn.dataset.motion ) );
+			} );
+
+			// ================= 眨眼 =================
+			let nextBlink = 1.0 + Math.random() * 3.0;
+			let blinkT = -1;
+
+			// 偶爾瞟別處（idle glance）
+			let glanceX = 0, glanceY = 0, glanceTX = 0, glanceTY = 0, nextGlance = 3, glanceBackAt = 0;
+			// 手部偶爾小動作（gesture）
+			let gesture = 0, gestureTarget = 0, nextGesture = 6 + Math.random() * 6, gestureEndAt = 0;
+			// 頭部側傾基準：獨立變數追蹤（不讀骨頭值回來），避免與 mixer/歪頭疊加形成回饋迴圈
+			let headZBase = 0;
+
+			// ================= 主迴圈 =================
+			const clock = new THREE.Clock();
+			clock.start();
+
+			function animate() {
+
+				requestAnimationFrame( animate );
+				const delta = clock.getDelta();
+				const t = clock.elapsedTime;
+
+				if ( currentVrm ) {
+
+					const em = currentVrm.expressionManager;
+
+					// === 說話音量（嘴型與頭部強調共用）===
+					let vol = 0;
+					if ( ttsPlaying && analyser ) {
+						analyser.getByteFrequencyData( freqData );
+						let sum = 0;
+						for ( let i = 0; i < freqData.length; i++ ) sum += freqData[ i ];
+						vol = sum / freqData.length / 255;   // 0~1
+					}
+
+					// === 平滑寫入：程序化姿勢一律「朝目標靠近」，不直接跳到目標值 ===
+					// 關鍵在動畫檔結束交還控制權那一刻：骨骼會從動畫殘留姿勢
+					// 平滑滑回待機（約 0.3 秒），而不是瞬間跳過去（抖動的來源）。
+					const ease = Math.min( 1, delta * 8 );
+					const sm = ( rot, axis, target ) => { rot[ axis ] += ( target - rot[ axis ] ) * ease; };
+
+					// === 待機動作：呼吸 + 重心晃動 ===
+					const breath = Math.sin( t * 1.5 );
+					if ( bones.chest ) sm( bones.chest.rotation, 'x', breath * 0.05 );
+					if ( bones.spine ) sm( bones.spine.rotation, 'x', breath * 0.025 );
+					if ( bones.hips ) {
+						sm( bones.hips.rotation, 'y', Math.sin( t * 0.45 ) * 0.05 );
+						sm( bones.hips.rotation, 'z', Math.sin( t * 0.32 ) * 0.03 );
+					}
+
+					// === #4 手部偶爾小動作（gesture）===
+					if ( t > nextGesture ) { gestureTarget = 1; gestureEndAt = t + 0.9; nextGesture = t + 9 + Math.random() * 8; }
+					if ( t > gestureEndAt ) gestureTarget = 0;
+					gesture += ( gestureTarget - gesture ) * Math.min( 1, delta * 3 );
+
+					// 摸頭反應 easing
+					if ( t > patEndAt ) patTarget = 0;
+					pat += ( patTarget - pat ) * Math.min( 1, delta * 5 );
+
+					const pose = activeAvatar.pose;
+					const leftDirection = Math.sign( pose.leftUpperArmZ ) || 1;
+					const rightDirection = Math.sign( pose.rightUpperArmZ ) || -1;
+					if ( bones.lUpper ) sm( bones.lUpper.rotation, 'z', pose.leftUpperArmZ + leftDirection * ( Math.sin( t * 0.7 ) * 0.04 + gesture * 0.12 ) );
+					if ( bones.rUpper ) sm( bones.rUpper.rotation, 'z', pose.rightUpperArmZ + rightDirection * ( Math.sin( t * 0.7 + 1 ) * 0.04 + gesture * 0.12 ) );
+					if ( bones.lLower ) { sm( bones.lLower.rotation, 'z', pose.leftLowerArmZ ); sm( bones.lLower.rotation, 'x', -gesture * 0.5 ); }
+					if ( bones.rLower ) { sm( bones.rLower.rotation, 'z', pose.rightLowerArmZ ); sm( bones.rLower.rotation, 'x', -gesture * 0.5 ); }
+
+					// 頭部側傾基準：用獨立變數滑向 0 再「設定」到骨頭上（不是從骨頭讀回再滑——
+					// 骨頭值含 mixer/歪頭疊加，讀回會形成自我放大的回饋迴圈 → 結束時頭會點一下）
+					headZBase += ( 0 - headZBase ) * ease;
+					if ( bones.head ) bones.head.rotation.z = headZBase;
+
+					// 被摸頭的害羞反應：低頭微歪 + 雙手往前收（可靠、不靠 IK）
+					if ( pat > 0.001 ) {
+						const L = THREE.MathUtils.lerp;
+						if ( bones.head ) {
+							bones.head.rotation.x = L( bones.head.rotation.x, 0.28, pat );   // 低頭
+							bones.head.rotation.z = L( bones.head.rotation.z, 0.12, pat );   // 微歪
+						}
+						if ( bones.lUpper ) bones.lUpper.rotation.z = L( bones.lUpper.rotation.z, pose.leftUpperArmZ + leftDirection * 0.18, pat );
+						if ( bones.rUpper ) bones.rUpper.rotation.z = L( bones.rUpper.rotation.z, pose.rightUpperArmZ + rightDirection * 0.18, pat );
+						if ( bones.lLower ) bones.lLower.rotation.x = L( bones.lLower.rotation.x, -0.95, pat ); // 前臂抬起收到胸前
+						if ( bones.rLower ) bones.rLower.rotation.x = L( bones.rLower.rotation.x, -0.95, pat );
+					}
+
+					// === #3 頭頸：待機微動 + 說話時跟語氣點頭 ===
+					if ( bones.head ) {
+						sm( bones.head.rotation, 'y', Math.sin( t * 0.4 ) * 0.06 + gesture * 0.05 );
+						sm( bones.head.rotation, 'x', Math.sin( t * 0.9 ) * 0.03 + ( ttsPlaying ? vol * 0.12 : 0 ) );
+					}
+					if ( bones.neck ) sm( bones.neck.rotation, 'y', Math.sin( t * 0.4 ) * 0.03 );
+
+					// === #2 視線：跟滑鼠 + 偶爾瞟別處再看回來 ===
+					if ( t > nextGlance ) {
+						glanceTX = ( Math.random() * 2 - 1 ) * 0.5;
+						glanceTY = ( Math.random() * 2 - 1 ) * 0.25;
+						glanceBackAt = t + 0.6 + Math.random() * 0.8;
+						nextGlance = t + 3 + Math.random() * 5;
+					}
+					if ( t > glanceBackAt ) { glanceTX = 0; glanceTY = 0; }
+					glanceX += ( glanceTX - glanceX ) * Math.min( 1, delta * 4 );
+					glanceY += ( glanceTY - glanceY ) * Math.min( 1, delta * 4 );
+					lookAtTarget.position.x = 1.3 * mouseNdcX + glanceX;
+					lookAtTarget.position.y = 1.3 * mouseNdcY + glanceY;
+
+					// === #1 情緒：平滑過渡 + 一段時間後淡回平常 ===
+					if ( emoHold > 0 ) {
+						emoHold -= delta;
+						if ( emoHold <= 0 ) setEmotionUI( 'neutral' );
+					}
+					EMOTIONS.forEach( emotion => {
+						emoCurrent[ emotion ] += ( emoTarget[ emotion ] - emoCurrent[ emotion ] ) * Math.min( 1, delta * 8 );
+					} );
+					motionActive += ( motionTarget - motionActive ) * Math.min( 1, delta * 4 );
+					if ( motionActive < 0.001 && motionTarget === 0 ) motionActive = 0;
+					applyAvatarExpressions( em, activeAvatar, {
+						happy: Math.max( emoCurrent.happy, motionActive * 0.8 ),
+						angry: emoCurrent.angry,
+						sad: emoCurrent.sad,
+						relaxed: emoCurrent.relaxed,
+						Surprised: emoCurrent.Surprised,
+					} );
+
+					// === 嘴型 lip-sync（依實際音量）===
+					setAvatarExpression( em, activeAvatar, 'mouth', Math.min( 1, vol * 2.2 ) );
+
+					// === 眨眼 ===
+					if ( blinkT < 0 ) {
+						nextBlink -= delta;
+						if ( nextBlink <= 0 ) blinkT = 0;
+					} else {
+						blinkT += delta / 0.18;
+						const v = blinkT < 0.5 ? blinkT * 2 : ( 1 - blinkT ) * 2;
+						setAvatarExpression( em, activeAvatar, 'blink', Math.max( 0, Math.min( 1, v ) ) );
+						if ( blinkT >= 1 ) { blinkT = -1; nextBlink = 2.0 + Math.random() * 4.0; }
+					}
+
+					// === 動作系統：動畫檔（mixer）蓋過程序化 → 之上再疊歪頭 + 俏皮臉 ===
+					// 注意：疊加層每影格無條件寫入（不設門檻）——若只在權重>門檻時寫，
+					// 遇到大 delta（分頁切換/卡頓）權重一步跳過門檻，表情會卡在半路回不來。
+					if ( mixer ) mixer.update( delta );
+					if ( bones.head ) bones.head.rotation.z += motionActive * 0.32;      // 歪頭（疊加在動畫之上）
+					// 俏皮臉＝開心（Joy 本身就會閉成笑瞇眼）+ 微咧嘴。
+					// 不再疊 blinkLeft：Joy 已閉眼，再疊單眼眨會「閉兩次」擠出怪異摺痕。
+					setAvatarExpression( em, activeAvatar, 'playfulMouth', motionActive * 0.5 );
+
+					currentVrm.update( delta );
+
+				}
+
+				renderer.render( scene, camera );
+
+			}
+
+			animate();
+
+			window.addEventListener( 'resize', () => {
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+				renderer.setSize( window.innerWidth, window.innerHeight );
+			} );
+		</script>
+	</body>
+</html>
