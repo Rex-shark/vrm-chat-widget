@@ -13,7 +13,7 @@
 
 | 舞台版 | 泡泡版 |
 |---|---|
-| ![舞台版](docs/images/stage.png) | ![泡泡版](docs/images/widget.png) |
+| ![舞台版](docs/images/screenshot-stage.png) | ![泡泡版](docs/images/screenshot-widget.png) |
 
 截圖中的角色是 VRoid Project 的 [AvatarSample_A](https://hub.vroid.com/en/characters/2175138617022572467/models/8658222406251251582)，屬於第三方模型，需要自行下載，見[角色與動作](#角色與動作)。
 
